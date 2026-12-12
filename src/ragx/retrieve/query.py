@@ -25,6 +25,8 @@ def preprocess_query(
     expander: QueryExpander | None = None,
     max_chars: int = 8_000,
 ) -> QueryPreprocessResult:
+    if max_chars < 1:
+        raise ValueError("max_chars must be positive")
     normalized = unicodedata.normalize("NFKC", query).strip()
     truncated = len(normalized) > max_chars
     normalized = normalized[:max_chars].strip()
@@ -54,6 +56,6 @@ def preprocess_query(
 
     return QueryPreprocessResult(
         original=query,
-        processed=processed,
-        truncated=truncated,
+        processed=processed[:max_chars].strip(),
+        truncated=truncated or len(processed) > max_chars,
     )

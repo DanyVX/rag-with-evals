@@ -54,3 +54,30 @@ def test_cache_key_includes_model_and_preprocess() -> None:
     b = embedding_cache_key("m2", "v1", "text")
     c = embedding_cache_key("m1", "v2", "text")
     assert len({a, b, c}) == 3
+
+
+def test_adaptive_batching_deduplication_and_eviction(tmp_path) -> None:
+    class Tiny(FakeEmbedder):
+        def encode(self, texts):
+            if len(texts) > 2:
+                raise MemoryError
+            return super().encode(texts)
+
+    base = Tiny("test")
+    cache = EmbeddingCache(tmp_path / "cache.sqlite3", max_entries=2)
+    vectors = CachedEmbedder(base, cache, batch_size=8).encode(["a", "a", "b", "c", "d"])
+    assert base.calls == 2
+    assert np.array_equal(vectors[0], vectors[1])
+    assert cache.count() == 2
+    assert cache.get(embedding_cache_key("test", "v1", "a")) is None
+    assert cache.get(embedding_cache_key("test", "v1", "d")) is not None
+
+
+def test_invalid_vectors_never_enter_cache(tmp_path) -> None:
+    import pytest
+
+    cache = EmbeddingCache(tmp_path / "cache.sqlite3")
+    for vector in [np.array([np.nan]), np.array([]), np.eye(2)]:
+        with pytest.raises(ValueError):
+            cache.put("x", vector)
+    assert cache.count() == 0
