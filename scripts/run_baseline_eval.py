@@ -26,9 +26,7 @@ def load_chunks(path: Path) -> list[Chunk]:
 
 def load_items(path: Path) -> list[dict]:
     return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
     ]
 
 
@@ -47,7 +45,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("chunks", type=Path)
     parser.add_argument("dataset", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("results/bootstrap/retrieval_baseline.json"))
+    parser.add_argument(
+        "--output", type=Path, default=Path("results/bootstrap/retrieval_baseline.json")
+    )
     parser.add_argument("--model", default="BAAI/bge-small-en-v1.5")
     args = parser.parse_args()
 

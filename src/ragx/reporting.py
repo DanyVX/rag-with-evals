@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
+from numpy.typing import NDArray
 
 
-def load_results(results_dir: str | Path) -> list[dict]:
-    rows: list[dict] = []
+def load_results(results_dir: str | Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
     for path in sorted(Path(results_dir).glob("*.json")):
         payload = json.loads(path.read_text(encoding="utf-8"))
         if payload.get("status") == "ok":
@@ -17,13 +18,15 @@ def load_results(results_dir: str | Path) -> list[dict]:
 
 
 def save_heatmap(
-    matrix: np.ndarray,
+    matrix: NDArray[np.float64],
     x_labels: list[str],
     y_labels: list[str],
     *,
     title: str,
     output: str | Path,
 ) -> None:
+    import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots()
     image = ax.imshow(matrix, aspect="auto")
     ax.set_xticks(range(len(x_labels)), labels=x_labels)
@@ -36,12 +39,14 @@ def save_heatmap(
 
 
 def save_pareto(
-    rows: list[dict],
+    rows: list[dict[str, Any]],
     *,
     quality_key: str,
     cost_key: str,
     output: str | Path,
 ) -> None:
+    import matplotlib.pyplot as plt
+
     xs = [float(r[cost_key]) for r in rows]
     ys = [float(r[quality_key]) for r in rows]
     fig, ax = plt.subplots()
@@ -54,7 +59,7 @@ def save_pareto(
     plt.close(fig)
 
 
-def effect_summary(rows: list[dict], metric: str, factor: str) -> list[tuple[str, float]]:
+def effect_summary(rows: list[dict[str, Any]], metric: str, factor: str) -> list[tuple[str, float]]:
     groups: dict[str, list[float]] = {}
     for row in rows:
         value = str(row["config"].get(factor))

@@ -36,9 +36,7 @@ def load_chunks(path: Path) -> list[Chunk]:
 
 def load_items(path: Path) -> list[dict]:
     return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
     ]
 
 
@@ -155,7 +153,7 @@ def support_metrics(
 
     supported_claims: set[int] = set()
     supported_citations: set[int] = set()
-    for (claim_i, citation), probability in zip(coordinates, probabilities):
+    for (claim_i, citation), probability in zip(coordinates, probabilities, strict=True):
         if probability >= threshold:
             supported_claims.add(claim_i)
             supported_citations.add(citation)
@@ -337,15 +335,11 @@ def main() -> None:
         for row in answerable_rows
         if row["correctness_0_4"] is not None
     ]
-    faithfulness_values = [
-        row["faithfulness"] for row in rows if row["faithfulness"] is not None
-    ]
+    faithfulness_values = [row["faithfulness"] for row in rows if row["faithfulness"] is not None]
     citation_precision_values = [row["citation_precision"] for row in rows]
     citation_recall_values = [row["citation_recall"] for row in rows]
     retrieval_mrr_values = [row["mrr"] for row in answerable_rows if "mrr" in row]
-    retrieval_recall5_values = [
-        row["recall@5"] for row in answerable_rows if "recall@5" in row
-    ]
+    retrieval_recall5_values = [row["recall@5"] for row in answerable_rows if "recall@5" in row]
     exact_values = [row["exact_match"] for row in rows if row["exact_match"] is not None]
     abstention = abstention_metrics(predicted_abstain, gold_unanswerable)
 

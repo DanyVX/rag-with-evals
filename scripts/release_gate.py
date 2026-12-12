@@ -38,9 +38,13 @@ def main() -> None:
     metrics = json.loads(Path("results/final/metrics.json").read_text(encoding="utf-8"))
     human = metrics.get("human_verified") or {}
     if int(human.get("question_count", 0)) < 100:
-        raise SystemExit("release gate failed; final metrics contain fewer than 100 human questions")
+        raise SystemExit(
+            "release gate failed; final metrics contain fewer than 100 human questions"
+        )
     if not metrics.get("synthetic_retrieval"):
-        raise SystemExit("release gate failed; synthetic and human results are not reported separately")
+        raise SystemExit(
+            "release gate failed; synthetic and human results are not reported separately"
+        )
     require_ci(human.get("retrieval", {}).get("mrr", {}), "human retrieval MRR")
     require_ci(human.get("retrieval", {}).get("recall@5", {}), "human retrieval Recall@5")
     require_ci(human.get("generation", {}).get("correctness", {}), "generation correctness")
@@ -73,15 +77,11 @@ def main() -> None:
     if len(compact_lines) != int(experiments["configs_expected_full"]):
         raise SystemExit("release gate failed; compact experiment evidence is incomplete")
 
-    judge = json.loads(
-        Path("results/final/judge_validation.json").read_text(encoding="utf-8")
-    )
+    judge = json.loads(Path("results/final/judge_validation.json").read_text(encoding="utf-8"))
     if int(judge.get("n", 0)) < 30 or "cohens_kappa" not in judge:
         raise SystemExit("release gate failed; judge is not validated against >=30 human labels")
 
-    injection = json.loads(
-        Path("results/final/injection_eval.json").read_text(encoding="utf-8")
-    )
+    injection = json.loads(Path("results/final/injection_eval.json").read_text(encoding="utf-8"))
     if int(injection.get("total", 0)) <= 0 or "attack_success_rate" not in injection:
         raise SystemExit("release gate failed; prompt-injection results are incomplete")
 

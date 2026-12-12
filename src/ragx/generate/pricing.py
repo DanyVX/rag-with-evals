@@ -25,6 +25,5 @@ def calculate_cost_usd(
     output_usd_per_million: float,
 ) -> float:
     return (
-        usage.input_tokens * input_usd_per_million
-        + usage.output_tokens * output_usd_per_million
+        usage.input_tokens * input_usd_per_million + usage.output_tokens * output_usd_per_million
     ) / 1_000_000.0

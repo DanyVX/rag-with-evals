@@ -11,9 +11,7 @@ from pydantic import BaseModel, Field
 class EvalItem(BaseModel):
     id: str
     question: str
-    question_type: Literal[
-        "single_hop", "multi_hop", "numeric", "factoid", "list", "unanswerable"
-    ]
+    question_type: Literal["single_hop", "multi_hop", "numeric", "factoid", "list", "unanswerable"]
     answerable: bool
     split: Literal["synthetic", "human_verified"]
     gold_chunk_ids: list[str] = Field(default_factory=list)
@@ -46,8 +44,7 @@ def validate_human_subset(items: list[EvalItem]) -> None:
     missing = [
         x.id
         for x in verified
-        if not x.gold_answer
-        or (x.answerable and not (x.gold_chunk_ids or x.gold_sources))
+        if not x.gold_answer or (x.answerable and not (x.gold_chunk_ids or x.gold_sources))
     ]
     if missing:
         raise ValueError(f"incomplete human-verified gold items: {missing[:10]}")

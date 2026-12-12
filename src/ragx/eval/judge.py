@@ -50,7 +50,7 @@ def cohens_kappa(a: list[int], b: list[int]) -> float:
     if len(a) != len(b) or not a:
         raise ValueError("labels must be non-empty and equal length")
     labels = sorted(set(a) | set(b))
-    observed = sum(x == y for x, y in zip(a, b)) / len(a)
+    observed = sum(x == y for x, y in zip(a, b, strict=True)) / len(a)
     pa = {label: a.count(label) / len(a) for label in labels}
     pb = {label: b.count(label) / len(b) for label in labels}
     expected = sum(pa[label] * pb[label] for label in labels)

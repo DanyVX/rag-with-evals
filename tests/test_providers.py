@@ -18,7 +18,9 @@ class FakeResponse:
 
 
 def test_openai_compatible_commits_actual_reported_cost(monkeypatch) -> None:
-    monkeypatch.setattr("ragx.generate.providers.httpx.post", lambda *args, **kwargs: FakeResponse())
+    monkeypatch.setattr(
+        "ragx.generate.providers.httpx.post", lambda *args, **kwargs: FakeResponse()
+    )
     tracker = CostTracker(max_spend_usd=1.0)
     provider = OpenAICompatibleProvider(
         base_url="https://example.test/v1",
@@ -60,7 +62,9 @@ def test_paid_provider_refuses_call_before_http_when_budget_is_too_small(monkeyp
 
 
 def test_zero_cost_local_provider_can_run_without_paid_budget(monkeypatch) -> None:
-    monkeypatch.setattr("ragx.generate.providers.httpx.post", lambda *args, **kwargs: FakeResponse())
+    monkeypatch.setattr(
+        "ragx.generate.providers.httpx.post", lambda *args, **kwargs: FakeResponse()
+    )
     provider = OpenAICompatibleProvider(
         base_url="http://127.0.0.1:11434/v1",
         api_key="",

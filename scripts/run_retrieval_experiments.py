@@ -35,9 +35,7 @@ def load_documents(path: Path) -> list[Document]:
 
 def load_items(path: Path) -> list[dict[str, Any]]:
     return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
     ]
 
 
@@ -297,12 +295,8 @@ def build_summary(result_files: list[Path], output_dir: Path) -> dict[str, Any]:
     ]
     baseline = baseline_candidates[0] if baseline_candidates else rows[0]
 
-    best_scores = {
-        row["id"]: row["mrr"] for row in best["result"]["per_question"]
-    }
-    baseline_scores = {
-        row["id"]: row["mrr"] for row in baseline["result"]["per_question"]
-    }
+    best_scores = {row["id"]: row["mrr"] for row in best["result"]["per_question"]}
+    baseline_scores = {row["id"]: row["mrr"] for row in baseline["result"]["per_question"]}
     common = sorted(set(best_scores) & set(baseline_scores))
     p_value = (
         paired_permutation_test(
@@ -412,11 +406,7 @@ def build_summary(result_files: list[Path], output_dir: Path) -> dict[str, Any]:
         "",
         "Best vs baseline: "
         + summary["best_vs_baseline"]["interpretation"]
-        + (
-            f"; paired permutation p={p_value:.6f}."
-            if p_value is not None
-            else "."
-        ),
+        + (f"; paired permutation p={p_value:.6f}." if p_value is not None else "."),
         "",
         "## What actually mattered",
         "",
@@ -439,7 +429,9 @@ def main() -> None:
     parser.add_argument("--grid", type=Path, default=Path("eval/experiments/grid.json"))
     parser.add_argument("--results-dir", type=Path, default=Path("results/experiments/runs"))
     parser.add_argument("--summary-dir", type=Path, default=Path("results/experiments"))
-    parser.add_argument("--embedding-cache", type=Path, default=Path("cache/experiment_embeddings.sqlite3"))
+    parser.add_argument(
+        "--embedding-cache", type=Path, default=Path("cache/experiment_embeddings.sqlite3")
+    )
     parser.add_argument("--reranker-model", default="cross-encoder/ms-marco-MiniLM-L-6-v2")
     parser.add_argument("--strategy")
     parser.add_argument("--size", type=int)
@@ -483,12 +475,17 @@ def main() -> None:
         json.dumps(summary, indent=2),
         encoding="utf-8",
     )
-    print(json.dumps({
-        "configs_expected_for_invocation": expected,
-        "configs_requested": len(configs),
-        "configs_completed_total": summary["configs_completed"],
-        "summary_dir": str(args.summary_dir),
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "configs_expected_for_invocation": expected,
+                "configs_requested": len(configs),
+                "configs_completed_total": summary["configs_completed"],
+                "summary_dir": str(args.summary_dir),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":
