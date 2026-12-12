@@ -1,75 +1,90 @@
+"""Fetch immutable inputs and unpack just the pages used for measurement."""
+
 from __future__ import annotations
 
-import hashlib
+import argparse
 import json
 import tarfile
-import time
-import urllib.error
-import urllib.request
-from pathlib import Path
+import tempfile
+from pathlib import Path, PurePosixPath
 
-PYTHON_URL = "https://docs.python.org/3.11/archives/python-3.11.17-docs-html.tar.bz2"
-NIST_URL = "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
-USER_AGENT = "rag-with-evals/0.1 (+https://github.com/DanyVX/rag-with-evals)"
+from ragx.files import digest, download, write_json
+
+MAX_EXPANDED = 400_000_000
 
 
-def download(url: str, target: Path, *, retries: int = 3) -> str:
+def extract_html(source: Path, target: Path) -> int:
+    """Do not count Sphinx's duplicate reStructuredText sources, images or indexes."""
+    marker = target / ".ragx.json"
+    sha = digest(source)
+    if target.exists():
+        if marker.is_file():
+            saved = json.loads(marker.read_text(encoding="utf-8"))
+            actual = {
+                p.relative_to(target).as_posix(): digest(p)
+                for p in target.rglob("*")
+                if p.is_file() and p != marker
+            }
+            if actual and saved == {"archive": sha, "files": actual}:
+                return len(actual)
+        raise ValueError(f"Found an unverified extraction at {target}. Move it aside first.")
     target.parent.mkdir(parents=True, exist_ok=True)
-    request = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "*/*",
-        },
-    )
-    last_error: Exception | None = None
-    for attempt in range(retries):
-        digest = hashlib.sha256()
-        try:
-            with urllib.request.urlopen(request, timeout=120) as response, target.open("wb") as out:
-                while True:
-                    block = response.read(1024 * 1024)
-                    if not block:
-                        break
-                    out.write(block)
-                    digest.update(block)
-            return digest.hexdigest()
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
-            last_error = exc
-            if target.exists():
-                target.unlink()
-            if attempt + 1 < retries:
-                time.sleep(2**attempt)
-    raise RuntimeError(f"failed to download {url}") from last_error
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        staging = Path(tmp) / "pages"
+        total = 0
+        files: dict[str, str] = {}
+        with tarfile.open(source, "r:bz2") as archive:
+            for item in archive:
+                path = PurePosixPath(item.name)
+                if path.suffix != ".html":
+                    continue
+                if (
+                    not item.isfile()
+                    or path.is_absolute()
+                    or ".." in path.parts
+                    or "\\" in item.name
+                    or ":" in item.name
+                    or len(path.parts) < 2
+                    or path.parts[0] != target.name
+                ):
+                    raise ValueError("Unexpected HTML archive member")
+                relative = PurePosixPath(*path.parts[1:])
+                if relative.parts[0].startswith("_") or relative.name in {
+                    "search.html",
+                    "genindex.html",
+                    "py-modindex.html",
+                }:
+                    continue
+                total += item.size
+                if total > MAX_EXPANDED:
+                    raise ValueError("Expanded corpus exceeds size limit")
+                output = staging / relative
+                output.parent.mkdir(parents=True, exist_ok=True)
+                data = archive.extractfile(item)
+                if data is None:
+                    raise ValueError("Missing HTML member")
+                with data, output.open("xb") as stream:
+                    stream.write(data.read())
+                files[str(relative)] = digest(output)
+        if not files:
+            raise ValueError("Archive contains no documentation pages")
+        write_json(staging / marker.name, {"archive": sha, "files": files})
+        staging.rename(target)
+    return len(files)
 
 
 def main() -> None:
-    root = Path("data/raw")
-    python_archive = root / "python-3.11.17-docs-html.tar.bz2"
-    nist_pdf = root / "NIST.AI.100-1.pdf"
-
-    checksums = {
-        str(python_archive): {
-            "url": PYTHON_URL,
-            "sha256": download(PYTHON_URL, python_archive),
-        },
-        str(nist_pdf): {
-            "url": NIST_URL,
-            "sha256": download(NIST_URL, nist_pdf),
-        },
-    }
-
-    extracted = root / "python-3.11.17-docs-html"
-    extracted.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(python_archive, "r:bz2") as archive:
-        archive.extractall(extracted, filter="data")
-
-    Path("corpus").mkdir(exist_ok=True)
-    Path("corpus/checksums.json").write_text(
-        json.dumps(checksums, indent=2, sort_keys=True),
-        encoding="utf-8",
-    )
-    print("Downloaded corpora and wrote corpus/checksums.json")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path("."))
+    args = parser.parse_args()
+    manifest = Path(__file__).resolve().parents[1] / "corpus" / "checksums.json"
+    for filename, spec in json.loads(manifest.read_text(encoding="utf-8")).items():
+        path = args.root / filename
+        download(spec["url"], path, spec["sha256"])
+        print(f"Verified {path.name}")
+        if filename.endswith(".tar.bz2"):
+            count = extract_html(path, path.with_name(path.name.removesuffix(".tar.bz2")))
+            print(f"Verified {count} HTML pages")
 
 
 if __name__ == "__main__":

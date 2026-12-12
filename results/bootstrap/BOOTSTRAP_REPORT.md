@@ -1,5 +1,10 @@
 # Bootstrap evaluation report
 
+Historical run on the rolling docs.python.org 3.11.17 build, archive SHA-256
+`96a8faa62b35bde9d7740f901afaad7bd30be181dd15a3558e4ff6ec4fff3af6`.
+The release archive now pinned in the repository has a different digest.
+Keep the results of those two corpora separate.
+
 These are observed pipeline-validation results from the pinned Python 3.11.17 documentation corpus. They are **not release headline metrics** because the candidate questions were synthetic and had not yet passed human verification.
 
 - Python chunks: 13,791

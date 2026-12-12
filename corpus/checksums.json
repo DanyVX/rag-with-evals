@@ -4,7 +4,7 @@
     "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
   },
   "data/raw/python-3.11.17-docs-html.tar.bz2": {
-    "sha256": "96a8faa62b35bde9d7740f901afaad7bd30be181dd15a3558e4ff6ec4fff3af6",
-    "url": "https://docs.python.org/3.11/archives/python-3.11.17-docs-html.tar.bz2"
+    "sha256": "cfc2508372ccc9758e9ce86ee008bf997af56c0f604b1f6691b94289c0b17e8c",
+    "url": "https://www.python.org/ftp/python/doc/3.11.17/python-3.11.17-docs-html.tar.bz2"
   }
 }
