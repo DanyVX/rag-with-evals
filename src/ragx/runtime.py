@@ -11,7 +11,7 @@ from ragx.embed.cache import CachedEmbedder, EmbeddingCache
 from ragx.embed.sentence_transformer import SentenceTransformerEmbedder
 from ragx.generate.anthropic_provider import AnthropicProvider
 from ragx.generate.pricing import TokenUsage
-from ragx.generate.providers import MockProvider, OpenAICompatibleProvider
+from ragx.generate.providers import LLMProvider, MockProvider, OpenAICompatibleProvider
 from ragx.index.base import SearchHit
 from ragx.index.bm25 import BM25Index
 from ragx.index.faiss_sqlite import FaissSQLiteStore
@@ -60,7 +60,11 @@ class RAGRuntime:
             EmbeddingCache(settings.embedding_cache_path),
             preprocess_version=settings.embedding_preprocess_version,
         )
-        self.store = FaissSQLiteStore(settings.index_dir, settings.embedding_model)
+        self.store = FaissSQLiteStore(
+            settings.index_dir,
+            settings.embedding_model,
+            preprocess_version=settings.embedding_preprocess_version,
+        )
         if self.store.size() == 0:
             raise RuntimeError(
                 f"dense index is empty at {settings.index_dir}; run 'ragx index' first"
@@ -71,14 +75,12 @@ class RAGRuntime:
             )
         self.bm25 = BM25Index(self.chunks)
         self.reranker = (
-            CrossEncoderReranker(settings.reranker_model)
-            if settings.reranker_model
-            else None
+            CrossEncoderReranker(settings.reranker_model) if settings.reranker_model else None
         )
         self.cost_tracker = CostTracker(settings.max_spend_usd)
         self.provider = self._build_provider()
 
-    def _build_provider(self):
+    def _build_provider(self) -> LLMProvider:
         settings = self.settings
         if settings.provider == "mock":
             if not settings.allow_mock_api:

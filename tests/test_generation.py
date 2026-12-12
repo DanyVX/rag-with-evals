@@ -1,6 +1,6 @@
+from ragx.chunk.core import Chunk
 from ragx.generate.citations import validate_citations
 from ragx.generate.prompt import build_prompt
-from ragx.chunk.core import Chunk
 from ragx.index.base import SearchHit
 
 

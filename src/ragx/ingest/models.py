@@ -24,14 +24,22 @@ class Document(BaseModel):
         source: str | Path,
         text: str,
         media_type: str,
-        **kwargs: object,
-    ) -> "Document":
-        normalized_source = str(source)
+        section_path: list[str] | None = None,
+        page: int | None = None,
+        url: str | None = None,
+        language: str | None = None,
+        warnings: list[str] | None = None,
+    ) -> Document:
+        normalized_source = source.as_posix() if isinstance(source, Path) else source
         digest = sha256(text.encode("utf-8")).hexdigest()
         return cls(
             source=normalized_source,
             text=text,
             media_type=media_type,
             doc_hash=digest,
-            **kwargs,
+            section_path=section_path or [],
+            page=page,
+            url=url,
+            language=language,
+            warnings=warnings or [],
         )

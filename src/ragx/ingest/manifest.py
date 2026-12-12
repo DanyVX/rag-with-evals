@@ -4,6 +4,8 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from ragx.files import write_json
+
 
 class ManifestEntry(BaseModel):
     source: str
@@ -11,9 +13,11 @@ class ManifestEntry(BaseModel):
 
 
 class IngestManifest(BaseModel):
-    version: int = 2
+    version: int = 3
     files: dict[str, str]
     chunk_config_hash: str | None = None
+    document_digest: str | None = None
+    chunk_digest: str | None = None
 
 
 def load_manifest(path: str | Path) -> IngestManifest:
@@ -24,9 +28,7 @@ def load_manifest(path: str | Path) -> IngestManifest:
 
 
 def save_manifest(manifest: IngestManifest, path: str | Path) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+    write_json(Path(path), manifest.model_dump())
 
 
 def changed_sources(current: dict[str, str], previous: IngestManifest) -> tuple[set[str], set[str]]:

@@ -17,9 +17,7 @@ def parse_review_date(value: str, row_id: str) -> date:
     try:
         return date.fromisoformat(value.strip())
     except ValueError as exc:
-        raise ValueError(
-            f"first_review_date must use YYYY-MM-DD for row {row_id}"
-        ) from exc
+        raise ValueError(f"first_review_date must use YYYY-MM-DD for row {row_id}") from exc
 
 
 def parse_human_score(value: str, row_id: str) -> int:

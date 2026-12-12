@@ -16,7 +16,21 @@ def clean_text(text: str) -> str:
     text = _ZERO_WIDTH_RE.sub("", text)
     text = _CONTROL_RE.sub("", text)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
-    text = _HYPHEN_LINEBREAK_RE.sub("", text)
-    lines = [_SPACES_RE.sub(" ", line).rstrip() for line in text.splitlines()]
-    text = "\n".join(lines).strip()
-    return _MANY_BLANKS_RE.sub("\n\n", text)
+    blocks: list[str] = []
+    lines: list[str] = []
+    fence = ""
+    for line in text.splitlines():
+        marker = line.lstrip()[:3]
+        if fence:
+            blocks.append(line)
+            if marker == fence:
+                fence = ""
+        elif marker in {chr(96) * 3, "~~~"}:
+            blocks.append(_HYPHEN_LINEBREAK_RE.sub("", "\n".join(lines)))
+            lines.clear()
+            blocks.append(line)
+            fence = marker
+        else:
+            lines.append(_SPACES_RE.sub(" ", line).strip())
+    blocks.append(_HYPHEN_LINEBREAK_RE.sub("", "\n".join(lines)))
+    return _MANY_BLANKS_RE.sub("\n\n", "\n".join(blocks).strip())

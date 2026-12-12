@@ -54,7 +54,9 @@ def retrieval_metrics(
     )
 
 
-def citation_metrics(cited: Iterable[int], supported: Iterable[int], total_claims: int) -> dict[str, float]:
+def citation_metrics(
+    cited: Iterable[int], supported: Iterable[int], total_claims: int
+) -> dict[str, float]:
     cited_set = set(cited)
     supported_set = set(supported)
     tp = len(cited_set & supported_set)
@@ -69,9 +71,9 @@ def abstention_metrics(
 ) -> dict[str, float]:
     if len(predictions_abstain) != len(gold_unanswerable):
         raise ValueError("prediction and gold lengths differ")
-    tp = sum(p and g for p, g in zip(predictions_abstain, gold_unanswerable))
-    fp = sum(p and not g for p, g in zip(predictions_abstain, gold_unanswerable))
-    fn = sum((not p) and g for p, g in zip(predictions_abstain, gold_unanswerable))
+    tp = sum(p and g for p, g in zip(predictions_abstain, gold_unanswerable, strict=True))
+    fp = sum(p and not g for p, g in zip(predictions_abstain, gold_unanswerable, strict=True))
+    fn = sum((not p) and g for p, g in zip(predictions_abstain, gold_unanswerable, strict=True))
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     return {"abstention_precision": precision, "abstention_recall": recall}

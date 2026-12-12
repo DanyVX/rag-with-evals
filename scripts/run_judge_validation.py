@@ -70,11 +70,7 @@ def main() -> None:
 
     chunks = load_chunks(args.chunks)
     args.cache.parent.mkdir(parents=True, exist_ok=True)
-    cache = (
-        json.loads(args.cache.read_text(encoding="utf-8"))
-        if args.cache.exists()
-        else {}
-    )
+    cache = json.loads(args.cache.read_text(encoding="utf-8")) if args.cache.exists() else {}
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
     model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_ID)
@@ -85,9 +81,7 @@ def main() -> None:
     judge_errors = 0
 
     for item in labels:
-        evidence = "\n\n".join(
-            chunks[cid].text for cid in item["gold_chunk_ids"] if cid in chunks
-        )
+        evidence = "\n\n".join(chunks[cid].text for cid in item["gold_chunk_ids"] if cid in chunks)
         prompt = (
             RUBRIC
             + f"\nQUESTION:\n{item['question']}\n"
@@ -121,7 +115,9 @@ def main() -> None:
         score = parse_score(raw)
         if score is None:
             judge_errors += 1
-            details.append({"id": item["id"], "human_score": item["human_score"], "judge_error": raw})
+            details.append(
+                {"id": item["id"], "human_score": item["human_score"], "judge_error": raw}
+            )
             continue
         human.append(int(item["human_score"]))
         judge.append(score)
@@ -140,8 +136,8 @@ def main() -> None:
             f"fewer than {args.minimum} parseable judge results after errors: {len(human)}"
         )
 
-    exact = sum(a == b for a, b in zip(human, judge)) / len(human)
-    within_one = sum(abs(a - b) <= 1 for a, b in zip(human, judge)) / len(human)
+    exact = sum(a == b for a, b in zip(human, judge, strict=True)) / len(human)
+    within_one = sum(abs(a - b) <= 1 for a, b in zip(human, judge, strict=True)) / len(human)
     result = {
         "judge_model": MODEL_ID,
         "n": len(human),

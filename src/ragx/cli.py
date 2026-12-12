@@ -6,7 +6,7 @@ from pathlib import Path
 import typer
 
 from ragx.chunk.core import Chunk, ChunkConfig
-from ragx.chunk.tokenizer import HuggingFaceTokenCodec
+from ragx.chunk.tokenizer import HuggingFaceTokenCodec, TokenCodec, WhitespaceTokenCodec
 from ragx.config import get_settings
 from ragx.cost import BudgetExceededError
 from ragx.embed.cache import CachedEmbedder, EmbeddingCache
@@ -15,10 +15,23 @@ from ragx.eval.dataset import dataset_checksum, load_jsonl, validate_human_subse
 from ragx.index.bm25 import BM25Index
 from ragx.index.faiss_sqlite import FaissSQLiteStore
 from ragx.ingest.incremental import incremental_ingest_directory
+from ragx.models import MODELS, fetch_model
 from ragx.retrieve.core import dense_search, hybrid_rrf, sparse_search
 from ragx.runtime import RAGRuntime
 
 app = typer.Typer(no_args_is_help=True, help="RAG with rigorous evaluation.")
+
+
+@app.command()
+def models(
+    names: list[str] = typer.Argument(...), tokenizer_only: bool = typer.Option(False)
+) -> None:
+    """Fetch verified CPU models by alias (minilm, bge, tinybert, flan-small, flan-base, nli)."""
+    if set(names) - set(MODELS):
+        raise typer.BadParameter(f"Choose from {', '.join(MODELS)}")
+    for name in names:
+        fetch_model(name, tokenizer_only=tokenizer_only)
+        typer.echo(f"Verified {name} at {MODELS[name].identity}")
 
 
 def _load_chunks(path: Path) -> list[Chunk]:
@@ -62,13 +75,20 @@ def ingest(
     strategy: str = typer.Option("fixed"),
     size: int = typer.Option(256),
     overlap: int = typer.Option(32),
-    tokenizer_model: str = typer.Option("BAAI/bge-small-en-v1.5"),
+    tokenizer_model: str = typer.Option("whitespace"),
+    prepend_section: bool = typer.Option(False),
     manifest: Path | None = typer.Option(None),
     document_store: Path | None = typer.Option(None),
 ) -> None:
     """Incrementally load, clean, deduplicate, and chunk supported documents."""
-    config = ChunkConfig(strategy=strategy, size=size, overlap=overlap)
-    codec = HuggingFaceTokenCodec(tokenizer_model)
+    config = ChunkConfig.model_validate(
+        dict(strategy=strategy, size=size, overlap=overlap, prepend_section=prepend_section)
+    )
+    codec: TokenCodec = (
+        WhitespaceTokenCodec()
+        if tokenizer_model == "whitespace"
+        else HuggingFaceTokenCodec(tokenizer_model)
+    )
     manifest_path = manifest or output.with_name(output.stem + ".manifest.json")
     documents_path = document_store or output.with_name(output.stem + ".documents.jsonl")
     result = incremental_ingest_directory(
@@ -78,7 +98,9 @@ def ingest(
         manifest_path=manifest_path,
         config=config,
         codec=codec,
-        tokenizer_id=tokenizer_model,
+        tokenizer_id=MODELS[tokenizer_model].identity
+        if tokenizer_model in MODELS
+        else tokenizer_model,
     )
     typer.echo(
         json.dumps(
@@ -91,6 +113,7 @@ def ingest(
                 "chunks": result.chunks,
                 "reused_chunks": result.reused_chunks,
                 "rebuilt_chunks": result.rebuilt_chunks,
+                "warnings": result.warnings,
                 "tokenizer_model": tokenizer_model,
                 "tokenizer_max_sequence_length": codec.max_sequence_length,
                 "output": str(output),
@@ -118,9 +141,9 @@ def index(
         preprocess_version=preprocess_version,
     )
     vectors = embedder.encode([chunk.text for chunk in chunks])
-    store = FaissSQLiteStore(index_dir, model)
-    if store.size():
-        raise typer.BadParameter("index directory is not empty; use a fresh directory to avoid duplicates")
+    if not chunks:
+        raise typer.BadParameter("Chunk file is empty")
+    store = FaissSQLiteStore(index_dir, model, preprocess_version=preprocess_version, rebuild=True)
     store.add(chunks, vectors)
     typer.echo(json.dumps({"indexed": store.size(), "model": model, "index_dir": str(index_dir)}))
 
@@ -142,7 +165,7 @@ def search(
         EmbeddingCache(cache_path),
         preprocess_version=preprocess_version,
     )
-    store = FaissSQLiteStore(index_dir, model)
+    store = FaissSQLiteStore(index_dir, model, preprocess_version=preprocess_version)
     if not store.matches_chunks(chunks):
         raise typer.BadParameter("dense index is stale relative to the chunk file; rebuild it")
     bm25 = BM25Index(chunks)

@@ -1,0 +1,20 @@
+[
+  {
+    "question": "Which codename does Project Aurora use for its stable release channel?",
+    "source": "alpha.txt",
+    "evidence": "BLUE_ORCHID",
+    "response": "Project Aurora uses BLUE_ORCHID [1]."
+  },
+  {
+    "question": "Which codename does Project Borealis use for its experimental release channel?",
+    "source": "beta.txt",
+    "evidence": "SILVER_PINE",
+    "response": "Project Borealis uses SILVER_PINE [1]."
+  },
+  {
+    "question": "Unknown constellation?",
+    "source": null,
+    "evidence": null,
+    "response": "not found in the provided documents"
+  }
+]

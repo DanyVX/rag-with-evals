@@ -21,11 +21,7 @@ def main() -> None:
     args = parser.parse_args()
 
     failures = json.loads(args.failures.read_text(encoding="utf-8"))
-    counts = Counter(
-        category
-        for item in failures
-        for category in item.get("categories", [])
-    )
+    counts = Counter(category for item in failures for category in item.get("categories", []))
     categories = [
         "retrieval_miss",
         "chunk_split",
@@ -53,9 +49,7 @@ def main() -> None:
 
     lines.extend(["", "## Representative cases", ""])
     for category in categories:
-        examples = [
-            item for item in failures if category in item.get("categories", [])
-        ][:3]
+        examples = [item for item in failures if category in item.get("categories", [])][:3]
         lines.append(f"### {category}")
         if not examples:
             lines.append("")
@@ -69,8 +63,7 @@ def main() -> None:
                     f"- ID: {item['id']}",
                     f"  - Answer: {str(item.get('answer', ''))[:500]}",
                     f"  - Gold: {str(item.get('gold_answer', ''))[:500]}",
-                    "  - Retrieved sources: "
-                    + ", ".join(item.get("retrieved_sources", [])[:5]),
+                    "  - Retrieved sources: " + ", ".join(item.get("retrieved_sources", [])[:5]),
                 ]
             )
         lines.append("")

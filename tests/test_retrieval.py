@@ -23,7 +23,9 @@ def test_rrf_is_deterministic() -> None:
 
 
 def test_score_floor() -> None:
-    assert [h.chunk.id for h in apply_score_floor([_hit("a", 0.2, 1), _hit("b", 0.8, 2)], 0.5)] == ["b"]
+    assert [h.chunk.id for h in apply_score_floor([_hit("a", 0.2, 1), _hit("b", 0.8, 2)], 0.5)] == [
+        "b"
+    ]
 
 
 def test_mmr_returns_requested_count() -> None:

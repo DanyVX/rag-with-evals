@@ -25,12 +25,20 @@ def hybrid_rrf(
     k: int,
     rrf_k: int = 60,
 ) -> list[SearchHit]:
+    if k <= 0:
+        return []
+    if rrf_k < 0:
+        raise ValueError("RRF smoothing cannot be negative")
     scores: dict[str, float] = defaultdict(float)
     chunks = {}
     best_rank: dict[str, int] = {}
     dense_score: dict[str, float] = {}
     for source_index, hits in enumerate((dense, sparse)):
+        seen: set[str] = set()
         for rank, hit in enumerate(hits, 1):
+            if hit.chunk.id in seen:
+                continue
+            seen.add(hit.chunk.id)
             scores[hit.chunk.id] += 1.0 / (rrf_k + rank)
             chunks[hit.chunk.id] = hit.chunk
             best_rank[hit.chunk.id] = min(best_rank.get(hit.chunk.id, rank), rank)

@@ -55,9 +55,7 @@ def test_recursive_chunking_keeps_small_fenced_code_block_intact() -> None:
 
 
 def test_sentence_overlap_is_applied_without_exceeding_limit() -> None:
-    doc = _doc(
-        "Alpha beta gamma. Delta epsilon zeta. Eta theta iota. Kappa lambda mu."
-    )
+    doc = _doc("Alpha beta gamma. Delta epsilon zeta. Eta theta iota. Kappa lambda mu.")
     codec = WhitespaceTokenCodec(max_sequence_length=8)
     chunks = chunk_document(
         doc,

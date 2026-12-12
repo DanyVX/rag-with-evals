@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ragx.embed.base import Vectors
 from ragx.index.base import SearchHit
 
 
@@ -27,8 +28,8 @@ def filter_metadata(
 
 
 def mmr_select(
-    query_vector: np.ndarray,
-    candidate_vectors: np.ndarray,
+    query_vector: Vectors,
+    candidate_vectors: Vectors,
     hits: list[SearchHit],
     *,
     k: int,
@@ -36,6 +37,8 @@ def mmr_select(
 ) -> list[SearchHit]:
     if not hits or k <= 0:
         return []
+    if not 0 <= lambda_mult <= 1:
+        raise ValueError("MMR lambda must be in [0, 1]")
     if len(hits) != len(candidate_vectors):
         raise ValueError("candidate vector count must match hits")
     q = np.asarray(query_vector, dtype=np.float32).reshape(-1)
@@ -55,8 +58,10 @@ def mmr_select(
         for idx in remaining:
             redundancy = max((float(matrix[idx] @ matrix[j]) for j in selected), default=0.0)
             score = lambda_mult * float(relevance[idx]) - (1 - lambda_mult) * redundancy
-            if best is None or score > best_score or (
-                score == best_score and hits[idx].chunk.id < hits[best].chunk.id
+            if (
+                best is None
+                or score > best_score
+                or (score == best_score and hits[idx].chunk.id < hits[best].chunk.id)
             ):
                 best, best_score = idx, score
         assert best is not None

@@ -26,6 +26,7 @@ def has_four_word_overlap(question: str, passage: str) -> bool:
     def grams(text: str) -> set[tuple[str, ...]]:
         words = re.findall(r"[a-z0-9_]+", text.lower())
         return {tuple(words[i : i + 4]) for i in range(max(0, len(words) - 3))}
+
     return bool(grams(question) & grams(passage))
 
 
@@ -153,7 +154,9 @@ def make_unanswerable(generator: LocalGenerator, token: str, item_id: str) -> di
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("chunks", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("eval/datasets/synthetic.generated.jsonl"))
+    parser.add_argument(
+        "--output", type=Path, default=Path("eval/datasets/synthetic.generated.jsonl")
+    )
     parser.add_argument("--answerable", type=int, default=100)
     parser.add_argument("--multihop", type=int, default=20)
     parser.add_argument("--unanswerable", type=int, default=30)
@@ -161,7 +164,8 @@ def main() -> None:
 
     rng = random.Random(SEED)
     chunks = [
-        c for c in load_chunks(args.chunks)
+        c
+        for c in load_chunks(args.chunks)
         if 80 <= len(c.text.split()) <= 500 and len(c.text) <= 3500
     ]
     if len(chunks) < args.answerable + args.multihop * 2:
@@ -209,15 +213,20 @@ def main() -> None:
         "\n".join(json.dumps(item, ensure_ascii=False) for item in items) + "\n",
         encoding="utf-8",
     )
-    print(json.dumps({
-        "model": MODEL_ID,
-        "seed": SEED,
-        "eligible_chunks": len(chunks),
-        "items": len(items),
-        "answerable": sum(x["answerable"] for x in items),
-        "unanswerable": sum(not x["answerable"] for x in items),
-        "output": str(args.output),
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "model": MODEL_ID,
+                "seed": SEED,
+                "eligible_chunks": len(chunks),
+                "items": len(items),
+                "answerable": sum(x["answerable"] for x in items),
+                "unanswerable": sum(not x["answerable"] for x in items),
+                "output": str(args.output),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":
