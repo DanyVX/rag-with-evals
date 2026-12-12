@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import tarfile
 from pathlib import Path
@@ -27,7 +28,7 @@ def test_verified_download(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     with pytest.raises(ValueError, match="Checksum"):
         download(url, path, "bad")
     assert not path.exists()
-    sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    sha = hashlib.sha256(b"abc").hexdigest()
     download(url, path, sha)
     download(url, path, sha)
     assert len(calls) == 2

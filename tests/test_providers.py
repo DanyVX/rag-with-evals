@@ -24,7 +24,7 @@ def test_openai_compatible_commits_actual_reported_cost(monkeypatch) -> None:
     tracker = CostTracker(max_spend_usd=1.0)
     provider = OpenAICompatibleProvider(
         base_url="https://example.test/v1",
-        api_key="secret",
+        api_key="secret",  # pragma: allowlist secret
         model="example",
         cost_tracker=tracker,
         input_usd_per_million=1.0,
@@ -49,7 +49,7 @@ def test_paid_provider_refuses_call_before_http_when_budget_is_too_small(monkeyp
     monkeypatch.setattr("ragx.generate.providers.httpx.post", fake_post)
     provider = OpenAICompatibleProvider(
         base_url="https://example.test/v1",
-        api_key="secret",
+        api_key="secret",  # pragma: allowlist secret
         model="example",
         cost_tracker=CostTracker(max_spend_usd=0.000001),
         input_usd_per_million=100.0,
@@ -90,7 +90,7 @@ def test_retry_conservatively_charges_ambiguous_failed_attempt(monkeypatch) -> N
     tracker = CostTracker(max_spend_usd=1.0)
     provider = OpenAICompatibleProvider(
         base_url="https://example.test/v1",
-        api_key="secret",
+        api_key="secret",  # pragma: allowlist secret
         model="example",
         cost_tracker=tracker,
         input_usd_per_million=1.0,
