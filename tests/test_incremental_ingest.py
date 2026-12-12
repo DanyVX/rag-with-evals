@@ -68,8 +68,8 @@ def test_deleted_source_is_tombstoned_from_chunks(tmp_path: Path) -> None:
     text = (state / "chunks.jsonl").read_text(encoding="utf-8")
 
     assert result.deleted_files == 1
-    assert str(b) not in text
-    assert str(a) in text
+    assert b.as_posix() not in text
+    assert a.as_posix() in text
 
 
 def test_chunk_config_change_invalidates_chunk_reuse(tmp_path: Path) -> None:
@@ -94,3 +94,26 @@ def test_chunk_config_change_invalidates_chunk_reuse(tmp_path: Path) -> None:
     assert result.changed_files == 0
     assert result.reused_chunks == 0
     assert result.rebuilt_chunks > 0
+
+
+def test_duplicate_takes_over_when_original_deleted(tmp_path: Path) -> None:
+    src = tmp_path / "corpus"
+    src.mkdir()
+    a, b = src / "a.md", src / "b.md"
+    for path in (a, b):
+        path.write_text("Shared document.", encoding="utf-8")
+    assert run_ingest(src, tmp_path).deduplicated_documents == 1
+    a.unlink()
+    assert run_ingest(src, tmp_path).chunks == 1
+    assert b.as_posix() in (tmp_path / "chunks.jsonl").read_text(encoding="utf-8")
+
+
+def test_partial_artifacts_are_rebuilt(tmp_path: Path) -> None:
+    src = tmp_path / "corpus"
+    src.mkdir()
+    (src / "one.md").write_text("Original", encoding="utf-8")
+    run_ingest(src, tmp_path)
+    for name in ("chunks.jsonl", "documents.jsonl"):
+        (tmp_path / name).write_text("broken", encoding="utf-8")
+        assert run_ingest(src, tmp_path).chunks == 1
+        assert "Original" in (tmp_path / name).read_text(encoding="utf-8")

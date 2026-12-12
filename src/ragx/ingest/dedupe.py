@@ -77,7 +77,10 @@ def deduplicate(
 
         duplicate_index = None
         for idx in sorted(candidates):
-            if hamming_distance(fingerprint, fingerprints[idx]) <= max_distance:
+            if (
+                hamming_distance(fingerprint, fingerprints[idx]) <= max_distance
+                and jaccard_similarity(doc.text, kept[idx].text) >= near_duplicate_threshold
+            ):
                 duplicate_index = idx
                 break
 
